@@ -66,11 +66,12 @@
   }
   .hero .big{
     font-family:'Space Grotesk', sans-serif;
-    font-size:56px; font-weight:700; line-height:1;
+    font-size:clamp(32px, 9vw, 56px); font-weight:700; line-height:1.05;
     color:var(--text);
     letter-spacing:-0.02em;
+    white-space:nowrap;
   }
-  .hero .big span{color:var(--mint); font-size:28px; font-weight:600; margin-left:10px;}
+  .hero .big span{color:var(--mint); font-size:0.5em; font-weight:600; margin-left:10px;}
   .hero .sub{font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--text-dim); margin-top:8px;}
   .month-pick{
     font-family:'JetBrains Mono', monospace;
@@ -184,13 +185,106 @@
     padding:9px 10px; border-radius:7px; outline:none;
   }
 
-  .period-pick{display:flex; flex-direction:column; gap:8px; align-items:flex-end;}
+  .period-pick{display:flex; flex-direction:column; gap:6px; align-items:flex-end;}
   .day-pick-row{display:flex; gap:6px; align-items:center;}
   .day-pick-row .btn{padding:8px 11px; line-height:1;}
-  #dayPicker{min-width:150px;}
+  #dayPicker, #dayPickerTo{min-width:148px;}
+  .range-dash{color:var(--text-faint); font-family:'JetBrains Mono', monospace; font-size:13px;}
+
+  .preset-row{display:flex; gap:6px;}
+  .chip{
+    font-family:'Inter', sans-serif; font-size:12px; font-weight:500;
+    background:var(--panel); color:var(--text-dim);
+    border:1px solid var(--border-soft); border-radius:999px;
+    padding:6px 13px; cursor:pointer; transition:all .15s; white-space:nowrap;
+  }
+  .chip:hover{color:var(--text); border-color:var(--border);}
+  .chip.active{background:var(--mint-dim); color:var(--mint); border-color:var(--mint);}
+
+  .filter-hint{
+    font-size:11px; color:var(--text-faint); padding:10px 2px 14px;
+    line-height:1.4;
+  }
+
+  /* ---- Прокрутка журнала сделок ---- */
+  .deals-scroll{
+    max-height:340px;              /* ≈ 5 строк */
+    overflow-y:auto;
+    overscroll-behavior:contain;   /* скролл не «протекает» на всю страницу */
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    scrollbar-color:var(--border) transparent;
+  }
+  .deals-scroll::-webkit-scrollbar{width:6px;}
+  .deals-scroll::-webkit-scrollbar-track{background:transparent;}
+  .deals-scroll::-webkit-scrollbar-thumb{background:var(--border); border-radius:3px;}
+  .deals-scroll::-webkit-scrollbar-thumb:hover{background:var(--text-faint);}
+  .deals-foot{
+    padding:10px 16px; border-top:1px solid var(--border-soft);
+    font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-faint);
+    display:flex; justify-content:space-between; gap:10px;
+  }
+  .deals-foot .sum{color:var(--mint);}
+  .deals-foot:empty{display:none;}
 
   /* ---- Monthly stat cards ---- */
   .stats-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:34px;}
+
+  /* ---- График профита по дням ---- */
+  .chart-card{
+    background:var(--panel); border:1px solid var(--border-soft);
+    border-radius:14px; padding:18px 18px 12px; margin-bottom:34px;
+  }
+  .chart-card.hidden{display:none;}
+  .chart-head{display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:16px;}
+  .chart-title{
+    font-family:'Space Grotesk', sans-serif; font-size:13px; font-weight:600;
+    color:var(--text-dim); text-transform:uppercase; letter-spacing:0.12em;
+  }
+  .chart-body{position:relative; height:150px; touch-action:pan-y;}
+  /* сплошные hairline-линии на один шаг от поверхности */
+  .chart-grid{position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; pointer-events:none;}
+  .chart-grid i{display:block; height:1px; background:var(--border-soft);}
+  .chart-slots{position:absolute; inset:0;}
+  .chart-slot{position:absolute; top:0; bottom:0;}  /* ширина и сдвиг задаются при отрисовке */
+  .chart-bar{
+    position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+    width:calc(100% - 2px); max-width:24px;  /* 2px зазор поверхностью между соседями */
+    border-radius:4px 4px 0 0;               /* скругление на конце, квадрат у базовой линии */
+    background:var(--mint);   /* одна серия — один цвет; высота и есть значение */
+    transition:opacity .12s;
+    min-height:2px;
+  }
+  .chart-slot.empty .chart-bar{background:var(--border-soft); min-height:2px;}
+  .chart-slots.dimmed .chart-bar{opacity:.4;}
+  .chart-slot.active .chart-bar{opacity:1;}
+  .chart-peak{
+    position:absolute; transform:translate(-50%,-100%);
+    font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-dim);
+    white-space:nowrap; pointer-events:none; padding-bottom:4px;
+  }
+  .chart-tip{
+    position:absolute; transform:translate(-50%,-100%);
+    background:var(--panel-2); border:1px solid var(--border);
+    border-radius:8px; padding:7px 10px; pointer-events:none; opacity:0;
+    transition:opacity .12s; white-space:nowrap; z-index:5;
+    font-family:'JetBrains Mono', monospace; font-size:11px; line-height:1.5;
+  }
+  .chart-tip.on{opacity:1;}
+  .chart-tip .d{color:var(--text-faint);}
+  .chart-tip .p{color:var(--mint); font-weight:600;}
+  .chart-axis{
+    display:flex; justify-content:space-between;
+    margin-top:8px; font-family:'JetBrains Mono', monospace;
+    font-size:10px; color:var(--text-faint); font-variant-numeric:tabular-nums;
+  }
+
+  .head-actions{display:flex; gap:8px; align-items:center;}
+  .mini-select{
+    background:var(--panel); border:1px solid var(--border);
+    color:var(--text-dim); font-family:'Inter', sans-serif; font-size:12px;
+    padding:6px 10px; border-radius:8px; outline:none; cursor:pointer;
+  }
 
   .turnover-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:34px;}
   .turnover-card{
@@ -274,6 +368,15 @@
     .deal-row .profit{grid-area:profit; text-align:left; font-size:15px;}
     .deal-row .pct{grid-area:pct; text-align:right; align-self:end;}
     .deal-row .del{grid-area:close; font-size:18px; align-self:start; justify-self:end;}
+
+    .deals-scroll{max-height:58vh;}
+    .section-head{flex-wrap:wrap; gap:10px;}
+    .head-actions{width:100%; justify-content:space-between;}
+    .mini-select{flex:1;}
+    .period-pick{align-items:stretch; width:100%;}
+    .day-pick-row{flex-wrap:nowrap;}
+    #dayPicker, #dayPickerTo{min-width:0; flex:1;}
+    .hero{flex-direction:column; align-items:stretch;}
   }
 </style>
 </head>
@@ -309,14 +412,34 @@
     </div>
     <div class="period-pick">
       <select class="month-pick" id="monthPicker"></select>
+      <div class="preset-row">
+        <button class="chip" data-preset="today">Сегодня</button>
+        <button class="chip" data-preset="7">7 дней</button>
+        <button class="chip" data-preset="30">30 дней</button>
+      </div>
       <div class="day-pick-row">
-        <input type="date" class="month-pick" id="dayPicker">
-        <button class="btn ghost small" id="clearDayBtn" title="Показать весь месяц">×</button>
+        <input type="date" class="month-pick" id="dayPicker" title="Дата, или начало периода">
+        <span class="range-dash">—</span>
+        <input type="date" class="month-pick" id="dayPickerTo" title="Конец периода (можно не заполнять)">
+        <button class="btn ghost small" id="clearDayBtn" title="Вернуться к месяцу">×</button>
       </div>
     </div>
   </div>
 
   <div class="people" id="peopleStrip"></div>
+
+  <div class="chart-card" id="chartCard">
+    <div class="chart-head">
+      <span class="chart-title" id="chartTitle">Профит по дням</span>
+    </div>
+    <div class="chart-body">
+      <div class="chart-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="chart-slots" id="chartSlots"></div>
+      <div class="chart-peak" id="chartPeak"></div>
+      <div class="chart-tip" id="chartTip"></div>
+    </div>
+    <div class="chart-axis" id="chartAxis"></div>
+  </div>
 
   <div id="addDealPanel">
   <div class="section-head">
@@ -346,37 +469,23 @@
   </div>
 
   <div class="section-head">
-    <h2>Журнал сделок</h2>
-    <button class="btn ghost small" id="resetBtn">Очистить всё</button>
-  </div>
-  <div class="panel" style="padding-bottom:0; margin-bottom:0;">
-    <div class="filter-row">
-      <div class="field" style="flex:1; min-width:140px;">
-        <label>Фильтр по дате</label>
-        <input type="date" id="filterDate">
-      </div>
-      <div class="field" style="flex:1; min-width:140px;">
-        <label>Сортировка</label>
-        <select id="sortOrder">
-          <option value="desc">Сначала новые</option>
-          <option value="asc">Сначала старые</option>
-        </select>
-      </div>
-      <button class="btn ghost small" id="clearFilterBtn" style="align-self:flex-end; margin-bottom:1px;">Сбросить</button>
+    <h2 id="journalLabel">Журнал сделок</h2>
+    <div class="head-actions">
+      <select id="sortOrder" class="mini-select">
+        <option value="desc">Сначала новые</option>
+        <option value="asc">Сначала старые</option>
+      </select>
+      <button class="btn ghost small" id="resetBtn">Очистить всё</button>
     </div>
   </div>
   <div class="panel" style="padding:0; margin-top:10px;">
     <div class="deals-head">
       <span>Дата</span><span>Вход</span><span>Выход</span><span style="text-align:right">Профит общий</span><span style="text-align:right">%</span><span></span>
     </div>
-    <div id="dealsList"></div>
-  </div>
-
-  <div class="section-head"><h2 id="statsLabel">Статистика месяца</h2></div>
-  <div class="stats-grid">
-    <div class="stat-card"><div class="k">Сумма профита</div><div class="v mint" id="sSum">0 ₽</div></div>
-    <div class="stat-card"><div class="k">Средний % профита</div><div class="v" id="sAvg">0.00%</div></div>
-    <div class="stat-card"><div class="k">Сделок</div><div class="v" id="sCount">0</div></div>
+    <div class="deals-scroll">
+      <div id="dealsList"></div>
+    </div>
+    <div class="deals-foot" id="dealsFoot"></div>
   </div>
 
   <div class="section-head"><h2 id="turnoverLabel">Оборот</h2></div>
@@ -393,7 +502,7 @@
     </div>
   </div>
 
-  <footer>Данные хранятся локально в этом артефакте · только вы видите их</footer>
+  <footer>Данные хранятся на сервере · доступ по коду</footer>
 </div>
 
 <script>
@@ -402,14 +511,52 @@ const money = n => (Math.round(n*100)/100).toLocaleString('ru-RU', {minimumFract
 const pct = n => (n*100).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
 const fmtDate = d => new Date(d+'T00:00:00').toLocaleDateString('ru-RU');
 const monthKey = d => d.slice(0,7);
+const isoDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
 // !!! ВСТАВЬТЕ СЮДА ССЫЛКУ НА ВАШ СЕРВЕР ПОСЛЕ ДЕПЛОЯ НА RENDER, например:
 // const API_BASE = 'https://spred-tracker-server.onrender.com';
 const API_BASE = 'https://spred-tracker-server.onrender.com';
 
 let deals = [];
-let filterDate = '';
 let sortOrder = 'desc';
+
+// Отбор сделок по периоду.
+// from пусто        -> весь месяц monthK
+// from задано       -> один день from
+// from + to заданы  -> диапазон включительно (порядок дат не важен)
+function pickDeals(from, to, monthK){
+  if(!from && !to) return deals.filter(d => monthKey(d.date) === monthK);
+  if(from && to){
+    const a = from <= to ? from : to;
+    const b = from <= to ? to : from;
+    return deals.filter(d => d.date >= a && d.date <= b);
+  }
+  const one = from || to;
+  return deals.filter(d => d.date === one);
+}
+
+// Текущий период страницы — его используют и шапка, и график, и журнал
+function currentPeriod(){
+  return {
+    from: document.getElementById('dayPicker').value,
+    to:   document.getElementById('dayPickerTo').value,
+    monthK: document.getElementById('monthPicker').value
+  };
+}
+
+// Подпись периода для заголовков
+function periodLabel(from, to, monthK, base){
+  if(!from && !to){
+    const [y,mo] = monthK.split('-');
+    return base + ' за ' + new Date(y, mo-1, 1).toLocaleDateString('ru-RU',{month:'long', year:'numeric'});
+  }
+  if(from && to){
+    const a = from <= to ? from : to;
+    const b = from <= to ? to : from;
+    return a === b ? base + ' за ' + fmtDate(a) : base + ': ' + fmtDate(a) + ' — ' + fmtDate(b);
+  }
+  return base + ' за ' + fmtDate(from || to);
+}
 let tg = null;
 let inTelegram = false;
 let accessCode = null;
@@ -598,6 +745,133 @@ function render(){
   renderTicker();
   renderDealsList();
   renderMonthStats();
+  renderDailyChart();
+  syncPresetChips();
+}
+
+// ---- График профита по дням ----
+const shortDate = iso => {
+  const d = new Date(iso + 'T00:00:00');
+  return d.getDate() + '.' + String(d.getMonth()+1).padStart(2,'0');
+};
+const compactMoney = n => {
+  if(n >= 1000000) return (n/1000000).toLocaleString('ru-RU',{maximumFractionDigits:1}) + ' млн';
+  if(n >= 1000)    return Math.round(n/1000) + 'K';
+  return Math.round(n).toString();
+};
+
+function renderDailyChart(){
+  const card = document.getElementById('chartCard');
+  const { from, to, monthK } = currentPeriod();
+  const periodDeals = pickDeals(from, to, monthK);
+
+  // границы шкалы: явный период, иначе — границы месяца
+  let start, end;
+  if(from && to){
+    start = from <= to ? from : to;
+    end   = from <= to ? to : from;
+  } else if(from || to){
+    start = end = from || to;
+  } else {
+    const [y, mo] = monthK.split('-').map(Number);
+    start = monthK + '-01';
+    end   = monthK + '-' + String(new Date(y, mo, 0).getDate()).padStart(2,'0');
+  }
+
+  // сумма профита по каждому дню
+  const byDay = {};
+  periodDeals.forEach(d=>{
+    const c = computeDeal(d);
+    if(!byDay[d.date]) byDay[d.date] = { sum:0, n:0 };
+    byDay[d.date].sum += c.totalToShare;
+    byDay[d.date].n++;
+  });
+
+  // непрерывный ряд дней; один столбик — это не график, прячем карточку
+  const days = [];
+  for(let cur = new Date(start+'T00:00:00'), last = new Date(end+'T00:00:00');
+      cur <= last && days.length < 93; cur.setDate(cur.getDate()+1)){
+    const iso = isoDate(cur);
+    days.push({ date: iso, sum: byDay[iso] ? byDay[iso].sum : 0, n: byDay[iso] ? byDay[iso].n : 0 });
+  }
+
+  if(days.length < 2 || Object.keys(byDay).length === 0){
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+
+  const max = Math.max(...days.map(d=>d.sum));
+  const peakIdx = days.findIndex(d=>d.sum === max);
+
+  const slots = document.getElementById('chartSlots');
+  const slotW = 100 / days.length;
+  slots.innerHTML = days.map((d,i)=>{
+    const h = max > 0 ? Math.max(2, (d.sum / max) * 100) : 2;
+    return `<div class="chart-slot${d.n ? '' : ' empty'}" data-i="${i}"
+                 style="left:${(i*slotW).toFixed(4)}%; width:${slotW.toFixed(4)}%">
+              <div class="chart-bar" style="height:${h}%"></div>
+            </div>`;
+  }).join('');
+
+  // ось: 4 равномерные метки, без наложений
+  const axis = document.getElementById('chartAxis');
+  const ticks = [];
+  const step = Math.max(1, Math.floor((days.length - 1) / 3));
+  for(let i = 0; i < days.length; i += step) ticks.push(days[i].date);
+  if(ticks[ticks.length-1] !== days[days.length-1].date) ticks.push(days[days.length-1].date);
+  axis.innerHTML = ticks.map(t=>`<span>${shortDate(t)}</span>`).join('');
+
+  // подпись только у максимума — значения остальных дают ось и тултип
+  const peak = document.getElementById('chartPeak');
+  if(max > 0){
+    const pos = ((peakIdx + 0.5) / days.length) * 100;
+    peak.style.left = Math.min(92, Math.max(8, pos)) + '%';
+    peak.style.top  = (100 - (days[peakIdx].sum / max) * 100) + '%';
+    peak.textContent = compactMoney(max) + ' ₽';
+    peak.style.display = 'block';
+  } else {
+    peak.style.display = 'none';
+  }
+
+  bindChartHover(days);
+}
+
+// Наведение по ближайшему столбику — попасть можно в любую точку поля
+function bindChartHover(days){
+  const body  = document.querySelector('.chart-body');
+  const slots = document.getElementById('chartSlots');
+  const tip   = document.getElementById('chartTip');
+
+  const show = (clientX)=>{
+    const r = body.getBoundingClientRect();
+    const x = Math.min(Math.max(clientX - r.left, 0), r.width);
+    const i = Math.min(days.length - 1, Math.floor((x / r.width) * days.length));
+    const d = days[i];
+
+    slots.classList.add('dimmed');
+    slots.querySelectorAll('.chart-slot').forEach(el=>el.classList.toggle('active', +el.dataset.i === i));
+
+    tip.innerHTML = `<span class="d">${fmtDate(d.date)}</span><br>` +
+      (d.n ? `<span class="p">${money(d.sum)}</span><br><span class="d">${d.n} ${dealsWord(d.n)}</span>`
+           : `<span class="d">сделок нет</span>`);
+    tip.classList.add('on');
+
+    const pos = ((i + 0.5) / days.length) * 100;
+    tip.style.left = Math.min(88, Math.max(12, pos)) + '%';
+    tip.style.top  = '46%';
+  };
+
+  const hide = ()=>{
+    tip.classList.remove('on');
+    slots.classList.remove('dimmed');
+    slots.querySelectorAll('.chart-slot').forEach(el=>el.classList.remove('active'));
+  };
+
+  body.onpointermove = e => show(e.clientX);
+  body.onpointerdown = e => show(e.clientX);
+  body.onpointerleave = hide;
+  body.onpointerup = hide;
 }
 
 function renderTicker(){
@@ -612,11 +886,24 @@ function renderTicker(){
 
 function renderDealsList(){
   const list = document.getElementById('dealsList');
-  let filtered = filterDate ? deals.filter(d=>d.date===filterDate) : [...deals];
+  const foot = document.getElementById('dealsFoot');
+
+  // журнал показывает тот же период, что выбран наверху — один источник правды
+  const { from, to, monthK } = currentPeriod();
+  const filtered = pickDeals(from, to, monthK);
+
+  document.getElementById('journalLabel').textContent = periodLabel(from, to, monthK, 'Журнал');
+
   if(filtered.length===0){
-    list.innerHTML = `<div class="empty">${filterDate ? 'На эту дату сделок нет.' : 'Пока пусто. Добавьте первую сделку выше.'}</div>`;
+    list.innerHTML = `<div class="empty">${deals.length ? 'За выбранный период сделок нет.' : 'Пока пусто. Добавьте первую сделку выше.'}</div>`;
+    foot.innerHTML = '';
     return;
   }
+
+  const totalSum = filtered.reduce((s,d)=> s + computeDeal(d).totalToShare, 0);
+  foot.innerHTML = `<span>${filtered.length} ${dealsWord(filtered.length)} из ${deals.length}</span>
+                    <span class="sum">${money(totalSum)}</span>`;
+
   const sorted = filtered.sort((a,b)=> sortOrder==='desc' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
   list.innerHTML = sorted.map(d=>{
     const c = computeDeal(d);
@@ -645,25 +932,20 @@ function renderDealsList(){
 
 function renderMonthStats(){
   const key = document.getElementById('monthPicker').value;
-  const day = document.getElementById('dayPicker').value;
+  const from = document.getElementById('dayPicker').value;
+  const to   = document.getElementById('dayPickerTo').value;
 
-  const periodDeals = day
-    ? deals.filter(d=>d.date===day)
-    : deals.filter(d=>monthKey(d.date)===key);
+  const periodDeals = pickDeals(from, to, key);
   const computed = periodDeals.map(computeDeal);
 
   const sumProfit = computed.reduce((s,c)=>s+c.totalToShare,0);
   const avgPct = computed.length ? computed.reduce((s,c)=>s+c.totalPct,0)/computed.length : 0;
   const count = periodDeals.length;
 
-  document.getElementById('monthLabel').textContent = day ? 'Профит за ' + fmtDate(day) : 'Профит за месяц';
-  document.getElementById('statsLabel').textContent = day ? 'Статистика за день' : 'Статистика месяца';
+  document.getElementById('monthLabel').textContent = periodLabel(from, to, key, 'Профит');
 
   document.getElementById('heroTotal').innerHTML = `${money(sumProfit)}<span>${pct(avgPct)}</span>`;
-  document.getElementById('heroSub').textContent = `${count} ${dealsWord(count)}`;
-  document.getElementById('sSum').textContent = money(sumProfit);
-  document.getElementById('sAvg').textContent = pct(avgPct);
-  document.getElementById('sCount').textContent = count;
+  document.getElementById('heroSub').textContent = `${count} ${dealsWord(count)} · средний спред ${pct(avgPct)}`;
 
   // ---- Оборот: сколько куплено и продано ----
   const buyRub  = periodDeals.reduce((s,d)=>s + d.amount, 0);
@@ -671,7 +953,7 @@ function renderMonthStats(){
   const sellRub = computed.reduce((s,c)=>s + c.amountOut, 0);
   const sellUsdt = buyUsdt; // продаётся тот же объём USDT, что был куплен
 
-  document.getElementById('turnoverLabel').textContent = day ? 'Оборот за день' : 'Оборот за месяц';
+  document.getElementById('turnoverLabel').textContent = periodLabel(from, to, key, 'Оборот');
   document.getElementById('tBuyRub').textContent = money(buyRub);
   document.getElementById('tBuyUsdt').textContent = buyUsdt.toLocaleString('ru-RU',{maximumFractionDigits:2}) + ' USDT';
   document.getElementById('tSellRub').textContent = money(sellRub);
@@ -752,31 +1034,70 @@ document.getElementById('resetBtn').addEventListener('click', async ()=>{
   }
 });
 
-document.getElementById('monthPicker').addEventListener('change', ()=>{
-  document.getElementById('dayPicker').value = '';
+// ---- Период наверху (месяц / одна дата / диапазон) ----
+const dayFromEl = document.getElementById('dayPicker');
+const dayToEl   = document.getElementById('dayPickerTo');
+
+// подсветка активного пресета
+function syncPresetChips(){
+  const from = dayFromEl.value, to = dayToEl.value;
+  document.querySelectorAll('.chip[data-preset]').forEach(ch=>{
+    let match = false;
+    if(from){
+      const today = isoDate(new Date());
+      if(ch.dataset.preset === 'today') match = (from === today && !to);
+      else {
+        const days = parseInt(ch.dataset.preset, 10);
+        const start = new Date(); start.setDate(start.getDate() - (days - 1));
+        match = (from === isoDate(start) && to === today);
+      }
+    }
+    ch.classList.toggle('active', match);
+  });
+}
+
+function applyPeriod(){
+  syncPresetChips();
   renderMonthStats();
+  renderDailyChart();
+  renderDealsList();
+}
+
+document.querySelectorAll('.chip[data-preset]').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    const today = new Date();
+    if(chip.dataset.preset === 'today'){
+      dayFromEl.value = isoDate(today);
+      dayToEl.value = '';
+    } else {
+      const days = parseInt(chip.dataset.preset, 10);
+      const start = new Date(); start.setDate(start.getDate() - (days - 1));
+      dayFromEl.value = isoDate(start);
+      dayToEl.value = isoDate(today);
+    }
+    if(tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    applyPeriod();
+  });
 });
 
-document.getElementById('dayPicker').addEventListener('change', renderMonthStats);
+document.getElementById('monthPicker').addEventListener('change', ()=>{
+  dayFromEl.value = '';
+  dayToEl.value = '';
+  applyPeriod();
+});
+
+dayFromEl.addEventListener('change', applyPeriod);
+dayToEl.addEventListener('change', applyPeriod);
 
 document.getElementById('clearDayBtn').addEventListener('click', ()=>{
-  document.getElementById('dayPicker').value = '';
-  renderMonthStats();
+  dayFromEl.value = '';
+  dayToEl.value = '';
+  applyPeriod();
 });
 
-document.getElementById('filterDate').addEventListener('change', (e)=>{
-  filterDate = e.target.value;
-  renderDealsList();
-});
+// ---- Сортировка журнала ----
 document.getElementById('sortOrder').addEventListener('change', (e)=>{
   sortOrder = e.target.value;
-  renderDealsList();
-});
-document.getElementById('clearFilterBtn').addEventListener('click', ()=>{
-  filterDate = '';
-  sortOrder = 'desc';
-  document.getElementById('filterDate').value = '';
-  document.getElementById('sortOrder').value = 'desc';
   renderDealsList();
 });
 
